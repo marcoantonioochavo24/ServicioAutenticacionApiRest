@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Zona privada</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f4f4;
+        }
+
+        .barra {
+            padding: 14px 40px;
+            background-color: #e9f7ef;
+            border-bottom: 2px solid #157347;
+            text-align: center;
+            font-weight: bold;
+            color: #155724;
+        }
+
+        .contenedor {
+            min-height: calc(100vh - 60px);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 40px;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 24px 28px;
+            width: 550px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 14px;
+        }
+
+        .fila {
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-bottom: none;
+        }
+
+        .fila:last-child {
+            border-bottom: 1px solid #ddd;
+        }
+
+        .etiqueta {
+            font-weight: bold;
+        }
+
+        .texto {
+            margin-left: 8px;
+        }
+
+        .btn-salir {
+            margin-top: 20px;
+            padding: 8px 18px;
+            border-radius: 4px;
+            border: 1px solid #b02a37;
+            background-color: #f8d7da;
+            color: #842029;
+            cursor: pointer;
+        }
+
+        .btn-salir:hover {
+            background-color: #f5c2c7;
+        }
+
+        .mensaje-error {
+            margin-top: 12px;
+            color: #b02a37;
+        }
+    </style>
+</head>
+<body>
+<div class="barra">
+    Zona privada · Servicio de autenticación con API REST en PHP
+</div>
+
+<div class="contenedor">
+    <div class="card">
+        <h2>Bienvenido, <span id="nombre-usuario"></span></h2>
+
+        <p>Has iniciado sesión correctamente. Datos de esta sesión:</p>
+
+        <div class="fila">
+            <span class="etiqueta">Usuario:</span>
+            <span class="texto" id="dato-usuario"></span>
+        </div>
+        <div class="fila">
+            <span class="etiqueta">Fecha:</span>
+            <span class="texto" id="dato-fecha"></span>
+        </div>
+        <div class="fila">
+            <span class="etiqueta">Hora:</span>
+            <span class="texto" id="dato-hora"></span>
+        </div>
+
+        <p style="margin-top: 18px;">
+            Aquí iría el contenido privado de la aplicación (panel, datos, etc.).
+            Para la práctica lo dejo solo con este resumen de sesión.
+        </p>
+
+        <button id="btn-logout" class="btn-salir">Cerrar sesión</button>
+
+        <p id="mensaje-error" class="mensaje-error"></p>
+    </div>
+</div>
+
+<script>
+    // Nada más cargar la página, comprobamos el token
+    document.addEventListener('DOMContentLoaded', async () => {
+        const token = localStorage.getItem('token');
+        const usuarioGuardado = localStorage.getItem('usuario');
+        const nombreUsuario = document.getElementById('nombre-usuario');
+        const datoUsuario = document.getElementById('dato-usuario');
+        const datoFecha = document.getElementById('dato-fecha');
+        const datoHora = document.getElementById('dato-hora');
+        const mensajeError = document.getElementById('mensaje-error');
+
+        // Si no hay token, mando directamente a la página de "no permisos"
+        if (!token) {
+            window.location.href = 'no_permisos.html';
+            return;
+        }
+
+        // Muestro el nombre en el título usando lo que tengo en localStorage
+        if (usuarioGuardado) {
+            nombreUsuario.textContent = usuarioGuardado;
+        }
+
+        try {
+            // Llamo al endpoint protegido y le paso el token en la cabecera
+            const respuesta = await fetch('api/welcome.php', {
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            });
+
+            // Si el token no es válido, me voy a "no permisos"
+            if (!respuesta.ok) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('usuario');
+                window.location.href = 'no_permisos.html';
+                return;
+            }
+
+            const data = await respuesta.json();
+
+            // Pinto los datos devueltos por la API
+            datoUsuario.textContent = data.username;
+            datoFecha.textContent = data.fecha;
+            datoHora.textContent = data.hora;
+        } catch (error) {
+            console.error(error);
+            mensajeError.textContent = 'No se ha podido cargar la información de la sesión.';
+        }
+
+        // Botón para cerrar sesión
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.href = 'index.html';
+        });
+    });
+</script>
+</body>
+</html>

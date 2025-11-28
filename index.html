@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Login · Servicio API</title>
+
+    <style>
+        /* Fondo gris claro */
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f4f4;
+        }
+
+        /* Contenedor centrado en la pantalla */
+        .contenedor {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Tarjeta del login */
+        .card {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 24px 28px;
+            width: 380px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            font-size: 22px;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+
+        .subtitulo {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        /* Botón verde tipo “Marco” */
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            background-color: #157347;
+            color: #ffffff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background-color: #115c39;
+        }
+
+        .mensaje {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .mensaje.error {
+            color: #b02a37;
+        }
+
+        .mensaje.ok {
+            color: #0f5132;
+        }
+
+        .pie {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <div class="card">
+        <h1>Login</h1>
+        <p class="subtitulo">
+            Mini servicio de autenticación con API REST en PHP.
+        </p>
+
+        <!-- Formulario de login -->
+        <form id="form-login">
+            <label for="usuario">Nombre de usuario</label>
+            <input type="text" id="usuario" name="usuario" required>
+
+            <label for="password">Contraseña</label>
+            <input type="password" id="password" name="password" required>
+
+            <button type="submit" class="btn">Iniciar sesión</button>
+        </form>
+
+        <!-- Zona para mensajes de error -->
+        <p id="mensaje" class="mensaje"></p>
+
+        <div class="pie">
+            ServicioAutenticacionAPI · Marco Antonio Ochavo Fernández
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cuando el DOM está listo, engancho el submit del formulario
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('form-login');
+        const mensaje = document.getElementById('mensaje');
+
+        form.addEventListener('submit', async (evento) => {
+            // Evito que se recargue la página
+            evento.preventDefault();
+
+            // Cojo los datos del formulario
+            const usuario = document.getElementById('usuario').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            // Limpio mensaje
+            mensaje.textContent = '';
+            mensaje.className = 'mensaje';
+
+            // Montamos el objeto que se mandará al servidor
+            const datos = {
+                username: usuario,
+                password: password
+            };
+
+            try {
+                // Llamo al endpoint de login de mi API
+                const respuesta = await fetch('api/login.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(datos)
+                });
+
+                // Si la API responde con error (401, 400, etc.)
+                if (!respuesta.ok) {
+                    const errorData = await respuesta.json().catch(() => ({}));
+                    mensaje.textContent = errorData.message || 'Usuario o contraseña incorrectos.';
+                    mensaje.classList.add('error');
+                    return;
+                }
+
+                // Si todo va bien, recojo el token
+                const data = await respuesta.json();
+
+                // Guardo token y nombre de usuario en localStorage
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('usuario', data.username);
+
+                // Redirijo a la página de bienvenida
+                window.location.href = 'bienvenida.html';
+            } catch (error) {
+                console.error(error);
+                mensaje.textContent = 'No se ha podido conectar con el servidor.';
+                mensaje.classList.add('error');
+            }
+        });
+    });
+</script>
+</body>
+</html>
+
